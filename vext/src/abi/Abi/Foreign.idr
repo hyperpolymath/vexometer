@@ -3,6 +3,10 @@
 --
 -- Vext Foreign Function Interface Declarations
 --
+-- The Zig side does not export these symbols yet: its source still has an
+-- unfilled template placeholder where the symbol prefix belongs. Nothing has
+-- been linked or run.
+--
 -- NOTE: This Foreign.idr needs per-component customization for the
 -- vext verifiable communications protocol. It should define FFI
 -- functions for:
@@ -10,17 +14,19 @@
 --   - vext_create_message / vext_verify_message
 --   - vext_sign / vext_verify_signature
 --
--- Vext combines Idris2 (proofs) and Rust (implementation) to provide
--- a formally verified messaging protocol. This module should declare
--- the C-compatible bridge between Idris2 proofs and Rust crypto.
+-- Of these, only vext_init and vext_free are declared below, along with the
+-- placeholder vext_process and vext_version.
+--
+-- Vext is meant to combine Idris2 (types and proofs) and Rust
+-- (implementation). This module is the C-compatible bridge between them.
 --
 -- TODO: Replace with vext-specific types matching the protocol's
 -- message, signature, and verification result types.
 
-module Vext.ABI.Foreign
+module Abi.Foreign
 
-import Vext.ABI.Types
-import Vext.ABI.Layout
+import Abi.Types
+import Abi.Layout
 
 %default total
 
@@ -34,7 +40,7 @@ export
 %foreign "C:vext_init, libvext"
 prim__init : PrimIO Bits64
 
-||| Safe wrapper for library initialization
+||| Wrapper for library initialization: Nothing if the pointer is null
 export
 init : IO (Maybe Handle)
 init = do
@@ -46,13 +52,14 @@ export
 %foreign "C:vext_free, libvext"
 prim__free : Bits64 -> PrimIO ()
 
-||| Safe wrapper for cleanup
+||| Wrapper for cleanup. The handle value can still be used afterwards;
+||| nothing here prevents that.
 export
 free : Handle -> IO ()
-free h = primIO (prim__free (handlePtr h))
+free h = primIO (prim__free (h.ptr))
 
 --------------------------------------------------------------------------------
--- Core Operations (placeholder — needs vext customization)
+-- Core Operations (placeholder, needs vext customization)
 --------------------------------------------------------------------------------
 
 ||| Process protocol message
@@ -60,14 +67,17 @@ export
 %foreign "C:vext_process, libvext"
 prim__process : Bits64 -> Bits32 -> PrimIO Bits32
 
-||| Safe wrapper with error handling
+||| Wrapper, as in the template: `Right ()` on code 0; `Left` on any other
+||| known code; an unknown code is reported as `Error`. The code table is
+||| Abi.Types.resultCode.
 export
-process : Handle -> Bits32 -> IO (Either Result Bits32)
+process : Handle -> Bits32 -> IO (Either Result ())
 process h input = do
-  result <- primIO (prim__process (handlePtr h) input)
-  pure $ case result of
-    0 => Left Error
-    n => Right n
+  code <- primIO (prim__process h.ptr input)
+  pure $ case fromCode code of
+    Just Ok => Right ()
+    Just r  => Left r
+    Nothing => Left Error
 
 --------------------------------------------------------------------------------
 -- Version Information
