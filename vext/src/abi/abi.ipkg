@@ -1,0 +1,18 @@
+-- SPDX-License-Identifier: MPL-2.0
+-- Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+-- Idris2 package for the ABI modules in Abi/: Abi.Types, Abi.Layout and
+-- Abi.Foreign.
+--
+-- Typecheck from this directory:  idris2 --typecheck abi.ipkg
+
+package abi
+
+brief = "Vext ABI: integer codes, a hash chain type and FFI declarations"
+
+sourcedir = "."
+
+depends = base
+
+modules = Abi.Types
+        , Abi.Layout
+        , Abi.Foreign
