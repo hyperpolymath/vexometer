@@ -6,6 +6,11 @@ Regenerated 2026-09-01 against main (`e768bf1`); supersedes the
 (see <<corrections>>). Debt item D2 of `docs/sitrep-2026-09-01.adoc`.
 Every claim here carries the command that measured it (<<verification>>).
 
+The `vext/src/abi` entries were updated on 2026-12-26, when its three
+modules were ported to `vext/src/abi/Abi/` beside a package file,
+`vext/src/abi/abi.ipkg`. The two commands in <<verification>> that those
+entries rest on were run again then; nothing else was measured again.
+
 === Current State
 
 * *Languages*: Ada 2022 (ISA analysis core), Rust (vext, lazy-eliminator,
@@ -34,21 +39,25 @@ Every claim here carries the command that measured it (<<verification>>).
   encodings matching `Metric_Category` in `vexometer-core.ads`, FFI
   declarations implemented by `vexometer/ffi/zig/src/main.zig`, and
   struct layout/alignment statements for the C-convention records.
-* `vext/src/abi/Types.idr` — `%default total`; the length-indexed
+* `vext/src/abi/Abi/Types.idr` — `%default total`; the length-indexed
   `Chain : Nat -> Type` makes append-monotonicity hold *by
   construction* (`appendIncreases : Chain n -> String -> Chain (S n)`).
-  Of the three properties its header claims, only this one is
-  mechanized; attestation-requires-valid-chain and
-  verification-is-constructive are stated intent.
+  Its header now claims this one property only. The two that were
+  stated intent, attestation-requires-valid-chain and
+  verification-is-constructive, are no longer claimed there and are
+  still not mechanized.
 
-*Tier 2 — template with an unresolved placeholder:*
+*Tier 2 — template module, placeholder resolved:*
 
-* `vext/src/abi/Layout.idr` — generic layout-proof module still named
-  `module {{PROJECT}}.ABI.Layout`; it cannot compile as-is and is the
-  last *unresolved* `{{...}}` placeholder in the monorepo
-  (`satellite-template`'s Foreign.idr also mentions `{{project}}`, but
+* `vext/src/abi/Abi/Layout.idr` — the template's generic layout module,
+  now `module Abi.Layout`. It type-checks (Idris 2 0.8.0,
+  `%default total`) and proves field alignment for the template's
+  example struct only; vext declares no struct of its own in it. No
+  `.idr` file has an unresolved `{{...}}` placeholder any more
+  (`satellite-template`'s Foreign.idr mentions `{{project}}`, but
   only in a TODO comment telling template users to substitute it —
-  that one is by design).
+  that one is by design). The Zig files under `vext/ffi/zig` still
+  have them; the scan in <<verification>> looks at `.idr` files only.
 
 *Tier 3 — self-describing customization stubs* (each carries a NOTE
 saying it awaits per-component content): `Foreign.idr` in `vext`,
@@ -96,9 +105,10 @@ across all ABI modules.
 
 ==== Vext hash chains (vext/)
 
-* Mechanize the two unproven header claims of `Types.idr`
-  (attestation validity, constructive verification) and resolve the
-  Tier-2 `Layout.idr` placeholder or delete the module.
+* Mechanize attestation validity and constructive verification, the
+  two properties the header of `Types.idr` claimed until 2026-12-26.
+  The Tier-2 `Layout.idr` placeholder is resolved; whether to keep
+  that generic module or delete it is still open.
 
 === Recommended Provers
 
@@ -138,8 +148,9 @@ grep -rn 'SPARK_Mode\|Contract_Cases' vexometer/src      # no matches
 grep -c 'with Pre\|with Post\|Pre =>\|Post =>' vexometer/src/vexometer-metrics.ads  # 4
 grep -l 'forbid(unsafe_code)' vext/src/*.rs lazy-eliminator/src/*.rs vexometer-efficacy/src/*.rs
                                                          # lazy-eliminator/src/lib.rs only
-grep -n 'believe_me\|assert_total\|postulate' */src/abi/*.idr  # no matches
-grep -rln '{{' --include='*.idr' .                       # vext/src/abi/Layout.idr
-                                                         # + satellite-template Foreign.idr
+grep -n 'believe_me\|assert_total\|postulate' */src/abi/*.idr */src/abi/Abi/*.idr
+                                                         # no matches (run 2026-12-26)
+grep -rln '{{' --include='*.idr' .                       # satellite-template Foreign.idr
                                                          #   (TODO comment, by design)
+                                                         #   (run 2026-12-26)
 ----
